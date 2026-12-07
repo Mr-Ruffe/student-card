@@ -15,13 +15,13 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; min-height: -webkit-fill-available; margin: 0; }
   html { background: #fff; }
-  body { background: #fff; color: #111; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { background: transparent; color: #111; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
 
   .page { display: none; min-height: 100%; }
   .page.active { display: block; }
 
   /* ---------- Offers ---------- */
-  #offers { position: fixed; inset: 0; height: 100dvh; z-index: 8; overflow-y: auto; background: #fff; transition: transform .5s ease; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
+  #offers { position: fixed; inset: 0; z-index: 8; overflow-y: auto; background: #fff; transition: transform .5s ease; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
   #offers > * { max-width: 520px; margin-left: auto; margin-right: auto; }
   #offers.away, nav.away { transform: translateY(100%); }
   .hero {
@@ -58,7 +58,7 @@
 
   /* ---------- Card ---------- */
   #cardpage {
-    display: flex; flex-direction: column; position: fixed; inset: 0; height: 100dvh; z-index: 1; overflow: hidden;
+    display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 1; overflow: hidden;
     background: #111; color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);
   }
   /* Card is landscape, rotated to fill a portrait phone */
@@ -176,7 +176,7 @@
       <div class="backtext">
         <span>Innehavaren av detta kort är medlem i:</span>
         <div class="biglogo"><img src="public/nova-logo.svg" alt="NOVA"></div>
-        <span>Alla studentrabatter hittar du på <b>nova.se</b> eller i <b>NOVA-appen</b>.</span>
+        <span>Alla studentrabatter hittar du på <b>studentkortet.se</b> eller i <b>STUK-appen</b>.</span>
       </div>
     </div>
     </div>
