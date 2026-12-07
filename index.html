@@ -10,31 +10,37 @@
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Studentapp (Demo)</title>
+<title>Student Card</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; margin: 0; }
+  html, body { height: 100%; min-height: -webkit-fill-available; margin: 0; }
+  html { background: #fff; }
   body { background: #fff; color: #111; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-  .demo { background: #fde68a; color: #78350f; font-size: .7rem; font-weight: 600; text-align: center; padding: 4px; }
 
   .page { display: none; min-height: 100%; }
   .page.active { display: block; }
 
   /* ---------- Offers ---------- */
-  #offers { position: fixed; inset: 0; z-index: 8; overflow-y: auto; background: #fff; transition: transform .5s ease; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
+  #offers { position: fixed; inset: 0; height: 100dvh; z-index: 8; overflow-y: auto; background: #fff; transition: transform .5s ease; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
   #offers > * { max-width: 520px; margin-left: auto; margin-right: auto; }
   #offers.away, nav.away { transform: translateY(100%); }
   .hero {
     position: relative; height: 68vh; min-height: 420px; max-height: 620px; color: #fff; text-align: center;
-    background: linear-gradient(180deg, #7b2d8e 0%, #6d3a9c 25%, #e9a24a 55%, #3a2540 75%, #0b0b0f 100%);
+    background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,.65) 100%), url(public/frame.jpg) 62% 38% / cover no-repeat;
     display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 20px 22px;
   }
-  .hero .brand { font-size: 2.4rem; font-weight: 800; letter-spacing: .08em; margin-bottom: 64px; }
+  .hero .brand { height: 56px; margin-bottom: 64px; }
   .hero h2 { margin: 0 0 22px; font-size: 1.6rem; }
   .hero .cta { background: #fff; color: #111; border: 0; border-radius: 99px; padding: 15px 38px; font-size: 1.05rem; font-weight: 600; }
   .dots { margin-top: 20px; display: flex; gap: 8px; }
   .dots i { width: 9px; height: 9px; border-radius: 50%; background: #666; }
   .dots i:first-child { background: #fff; }
+  .topbar { position: sticky; top: 0; z-index: 5; height: calc(env(safe-area-inset-top) + 70px); margin-bottom: calc(-1 * (env(safe-area-inset-top) + 70px)); transition: background .25s, box-shadow .25s; }
+  .topbar.solid { box-shadow: none; }
+  .topbar.solid img.tlogo { opacity: 1; }
+  .topbar.dark img.tlogo { filter: invert(1) drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+  .topbar img.tlogo { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 21px); height: 28px; transform: translateX(-50%); opacity: 0; transition: opacity .25s; }
+  .topbar.solid img.tlogo { opacity: 1; }
   .round { position: absolute; top: calc(env(safe-area-inset-top) + 14px); width: 42px; height: 42px; border-radius: 50%; background: #1d1424; display: flex; align-items: center; justify-content: center; }
   .round.l { left: 14px; } .round.r { right: 14px; }
   .round svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -52,7 +58,7 @@
 
   /* ---------- Card ---------- */
   #cardpage {
-    display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 1; overflow: hidden;
+    display: flex; flex-direction: column; position: fixed; inset: 0; height: 100dvh; z-index: 1; overflow: hidden;
     background: #111; color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);
   }
   /* Card is landscape, rotated to fill a portrait phone */
@@ -72,7 +78,6 @@
   .backtext b { font-weight: 600; }
   .biglogo { display: flex; line-height: 0; }
   .biglogo img { height: 54px; }
-  .face .demo { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
   .card { z-index: 1; }
   .bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .bg i { position: absolute; display: block; line-height: 0; animation: drift var(--d) ease-in-out infinite alternate; }
@@ -90,11 +95,12 @@
   .info .small { font-size: .8rem; font-weight: 400 !important; color: #222; margin: 4px 0 2px; }
   .photo { flex: 1; position: relative; background: linear-gradient(135deg, #3b82f6, #1e3a8a 60%, #0f172a); border-top-left-radius: 30px 50%; border-bottom-left-radius: 30px 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 4rem; font-weight: 700; color: rgba(255,255,255,.5); }
   .photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% 40%; }
-  .badges { position: absolute; left: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
-  .badge { background: #f5efe6; color: #111; padding: 12px 22px; border-radius: 99px; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
-  .badge.icons { flex-direction: row; justify-content: center; gap: 18px; padding: 10px 22px; }
-  .badge small { font-size: .55rem; letter-spacing: .08em; font-weight: 400; }
-  .badge b { font-size: 1.5rem; font-weight: 600; letter-spacing: .04em; }
+  .badges { position: absolute; right: 18px; bottom: 18px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 104px; }
+  .badge { background: #f5efe6; color: #111; padding: 8px 16px; border: 2px solid #111; border-radius: 99px; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+  .badge.icons { flex-direction: row; justify-content: center; gap: 12px; padding: 7px 16px; }
+  .badge.icons img { width: 22px; height: 22px; }
+  .badge small { font-size: .45rem; letter-spacing: .08em; font-weight: 400; }
+  .badge .vlogo { width: 100%; height: auto; margin-top: 3px; }
   #err { display: none; margin-top: 6px; color: #b91c1c; font-size: .8rem; }
   .bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 8px; margin-top: auto; position: relative; z-index: 3; }
   .bar button { background: none; border: 0; color: #fff; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; gap: 22px; padding: 8px; }
@@ -121,11 +127,13 @@
 
 <!-- Offers -->
 <section class="page active" id="offers">
-  <div class="hero">
-    <div class="demo" style="position:absolute;top:0;left:0;right:0;padding-top:calc(env(safe-area-inset-top) + 4px)">DEMO – inte ett giltigt leg</div>
+  <div class="topbar" id="topbar">
     <div class="round l"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+    <img class="tlogo" src="public/nova-logo.svg" alt="NOVA">
     <div class="round r"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></div>
-    <div class="brand" id="brand">NOVA</div>
+  </div>
+  <div class="hero">
+    <img class="brand" src="public/ad-title.svg" alt="HEMMA">
     <h2>Upp till 60% studentrabatt</h2>
         <button class="cta">Till erbjudandet</button>
     <div class="dots"><i></i><i></i></div>
@@ -146,7 +154,6 @@
   <div class="card" id="cardEl">
     <div class="inner">
     <div class="face front">
-    <div class="demo">DEMO – inte ett giltigt leg</div>
     <div class="info">
       <div class="logo"><img src="public/nova-logo.svg" alt="NOVA" height="42"></div>
       <div class="name" id="name">–</div>
@@ -161,16 +168,15 @@
         <img src="public/badge-hexagon.svg" alt="" width="30" height="30">
         <img src="public/badge-star.svg" alt="" width="30" height="30">
       </span>
-      <span class="badge"><small>INTE VERIFIERAD AV</small><b>NOVA</b></span>
+      <span class="badge"><small>VERIFIED BY</small><img class="vlogo" src="public/nova-logo.svg" alt="NOVA"></span>
     </div></div>
     </div>
     <div class="face back">
-      <div class="demo">DEMO – inte ett giltigt leg</div>
       <div class="stripe"></div>
       <div class="backtext">
         <span>Innehavaren av detta kort är medlem i:</span>
         <div class="biglogo"><img src="public/nova-logo.svg" alt="NOVA"></div>
-        <span>Alla studentrabatter hittar du i <b>NOVA-appen</b>.<br>Detta är ett demokort utan verkligt värde.</span>
+        <span>Alla studentrabatter hittar du på <b>nova.se</b> eller i <b>NOVA-appen</b>.</span>
       </div>
     </div>
     </div>
@@ -253,7 +259,7 @@
     const el = document.createElement('i');
     el.innerHTML = '<img src="public/nova-logo.svg" alt="">';
     el.style.cssText = `left:${rnd(-5, 90)}%;top:${rnd(0, 95)}%;`;
-    el.style.cssText += `--x:${rnd(-30, 30)}px;--y:${rnd(-60, 60)}px;--d:${rnd(6, 14)}s;animation-delay:${-rnd(0, 10)}s`;
+    el.style.cssText += `--x:${rnd(-30, 30)}px;--y:${rnd(-60, 60)}px;--d:${rnd(2.5, 5.5)}s;animation-delay:${-rnd(0, 10)}s`;
     $('bg').append(el);
   }
 
@@ -269,7 +275,13 @@
     $('offers').classList.toggle('away', card);
     $('tabs').classList.toggle('away', card);
     document.querySelector('meta[name=theme-color]').content = card ? '#111111' : '#7b2d8e';
+    document.documentElement.style.background = card ? '#111' : '#fff';
   }
+  $('offers').addEventListener('scroll', () => {
+    const y = $('offers').scrollTop, hero = document.querySelector('.hero').offsetHeight;
+    $('topbar').classList.toggle('solid', y > 140);
+    $('topbar').classList.toggle('dark', y < hero - 70);
+  });
   $('cardBtn').addEventListener('click', () => show('cardpage'));
   $('closeCard').addEventListener('click', () => {
     const els = [$('offers'), $('tabs')];
@@ -291,7 +303,7 @@
 
   // QR popup
   $('qrOpen').addEventListener('click', () => {
-    const text = get('qr') || 'NOVA-DEMO';
+    const text = get('qr') || '';
     const q = qrcode(0, 'M');
     q.addData(text);
     q.make();
