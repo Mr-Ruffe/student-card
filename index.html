@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Studentkort">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Studentapp (Demo)</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #fff; color: #111; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  .demo { background: #fde68a; color: #78350f; font-size: .7rem; font-weight: 600; text-align: center; padding: 4px; }
+
+  .page { display: none; min-height: 100%; }
+  .page.active { display: block; }
+
+  /* ---------- Offers ---------- */
+  #offers { position: fixed; inset: 0; z-index: 8; overflow-y: auto; background: #fff; transition: transform .5s ease; padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
+  #offers > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+  #offers.away, nav.away { transform: translateY(100%); }
+  .hero {
+    position: relative; height: 68vh; min-height: 420px; max-height: 620px; color: #fff; text-align: center;
+    background: linear-gradient(180deg, #7b2d8e 0%, #6d3a9c 25%, #e9a24a 55%, #3a2540 75%, #0b0b0f 100%);
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 20px 22px;
+  }
+  .hero .brand { font-size: 2.4rem; font-weight: 800; letter-spacing: .08em; margin-bottom: 64px; }
+  .hero h2 { margin: 0 0 22px; font-size: 1.6rem; }
+  .hero .cta { background: #fff; color: #111; border: 0; border-radius: 99px; padding: 15px 38px; font-size: 1.05rem; font-weight: 600; }
+  .dots { margin-top: 20px; display: flex; gap: 8px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: #666; }
+  .dots i:first-child { background: #fff; }
+  .round { position: absolute; top: calc(env(safe-area-inset-top) + 14px); width: 42px; height: 42px; border-radius: 50%; background: #1d1424; display: flex; align-items: center; justify-content: center; }
+  .round.l { left: 14px; } .round.r { right: 14px; }
+  .round svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .search { margin: 18px 16px; background: #e5e5e5; border-radius: 99px; padding: 14px 20px; color: #999; display: flex; justify-content: space-between; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; }
+  .row h3 { margin: 0; font-size: 1.3rem; }
+  .row a { color: #888; text-decoration: underline; }
+  .scroller { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .tile { flex: none; width: 210px; }
+  .tile .img { height: 150px; border-radius: 12px; position: relative; }
+  .tile .tag { position: absolute; top: 10px; right: 10px; background: #b8475f; color: #fff; font-size: .7rem; padding: 4px 12px; border-radius: 99px; letter-spacing: .04em; }
+  .tile b { display: block; margin-top: 8px; }
+  .tile span { color: #777; font-size: .85rem; }
+
+  /* ---------- Card ---------- */
+  #cardpage {
+    display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 1; overflow: hidden;
+    background: #111; color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 12px);
+  }
+  /* Card is landscape, rotated to fill a portrait phone */
+  .card {
+    position: absolute; left: 50%; top: 50%; width: min(calc(100dvh - 170px), calc((100vw - 24px) * 1.586)); aspect-ratio: 85.6 / 53.98;
+    transform: translate(-50%, -50%) rotate(90deg); color: #111; cursor: pointer;
+  }
+  .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s ease; }
+  .card.flipped .inner { transform: rotateX(180deg); }
+  .face {
+    position: absolute; inset: 0; background: #fff; border-radius: 18px; overflow: hidden; display: flex;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .back { transform: rotateX(180deg); flex-direction: column; }
+  .stripe { height: 20%; margin-top: 34px; background: #333; }
+  .backtext { flex: 1; padding: 18px 28px 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 22px; font-size: .8rem; color: #222; line-height: 1.4; }
+  .backtext b { font-weight: 600; }
+  .biglogo { display: flex; line-height: 0; }
+  .biglogo img { height: 54px; }
+  .face .demo { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
+  .card { z-index: 1; }
+  .bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .bg i { position: absolute; display: block; line-height: 0; animation: drift var(--d) ease-in-out infinite alternate; }
+  .bg img { height: 1.3rem; filter: invert(1); opacity: .18; }
+  @keyframes drift { to { transform: translate(var(--x), var(--y)); } }
+  .info { flex: 1.1; padding: 46px 36px 36px; display: flex; flex-direction: column; gap: 8px; position: relative; min-width: 0; }
+  .logo { display: flex; margin-bottom: auto; line-height: 0; }
+  .partner { display: inline-block; vertical-align: middle; margin-left: 8px; }
+  @font-face { font-family: Poppins; font-weight: 400; src: url(fonts/poppins-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: Poppins; font-weight: 500; src: url(fonts/poppins-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: Poppins; font-weight: 600; src: url(fonts/poppins-latin-600-normal.woff2) format('woff2'); }
+  .card, .modal h4 { font-family: Poppins, system-ui, sans-serif; }
+  .name { font-size: 1rem; font-weight: 500; }
+  .info div { font-size: 1rem; font-weight: 500; }
+  .info .small { font-size: .8rem; font-weight: 400 !important; color: #222; margin: 4px 0 2px; }
+  .photo { flex: 1; position: relative; background: linear-gradient(135deg, #3b82f6, #1e3a8a 60%, #0f172a); border-top-left-radius: 30px 50%; border-bottom-left-radius: 30px 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 4rem; font-weight: 700; color: rgba(255,255,255,.5); }
+  .photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% 40%; }
+  .badges { position: absolute; left: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .badge { background: #f5efe6; color: #111; padding: 12px 22px; border-radius: 99px; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+  .badge.icons { flex-direction: row; justify-content: center; gap: 18px; padding: 10px 22px; }
+  .badge small { font-size: .55rem; letter-spacing: .08em; font-weight: 400; }
+  .badge b { font-size: 1.5rem; font-weight: 600; letter-spacing: .04em; }
+  #err { display: none; margin-top: 6px; color: #b91c1c; font-size: .8rem; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 8px; margin-top: auto; position: relative; z-index: 3; }
+  .bar button { background: none; border: 0; color: #fff; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; gap: 22px; padding: 8px; }
+  .bar svg { width: 30px; height: 30px; stroke: #fff; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Tab bar ---------- */
+  nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9; display: flex; background: #fff; border-top: 1px solid #ddd; padding-bottom: env(safe-area-inset-bottom); transition: transform .5s ease; }
+  nav.hidden { display: none; }
+  nav .count { position: absolute; top: 4px; left: 54%; background: #e53935; color: #fff; font-size: .7rem; font-weight: 600; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; }
+  nav button { flex: 1; border: 0; background: none; padding: 12px 0; color: #999; cursor: pointer; }
+  nav button.active { color: #111; }
+  nav svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- QR popup ---------- */
+  .modal { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); align-items: center; justify-content: center; }
+  .modal.open { display: flex; }
+  .modal .box { background: #fff; border-radius: 10px; padding: 26px 22px 30px; width: min(94vw, 440px); text-align: center; }
+  .modal h4 { margin: 0 0 22px; font-weight: 400; font-size: 1.5rem; color: #ff3d6e; }
+  #qr svg { width: 100%; height: auto; display: block; }
+  .modal small { display: block; margin-top: 12px; color: #888; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<!-- Offers -->
+<section class="page active" id="offers">
+  <div class="hero">
+    <div class="demo" style="position:absolute;top:0;left:0;right:0;padding-top:calc(env(safe-area-inset-top) + 4px)">DEMO – inte ett giltigt leg</div>
+    <div class="round l"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+    <div class="round r"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></div>
+    <div class="brand" id="brand">NOVA</div>
+    <h2>Upp till 60% studentrabatt</h2>
+        <button class="cta">Till erbjudandet</button>
+    <div class="dots"><i></i><i></i></div>
+  </div>
+  <div class="search"><span>Vad letar du efter?</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+  <div class="row"><h3>Just nu 🔥</h3><a>Visa alla</a></div>
+  <div class="scroller">
+    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#bcd3ea,#eef3f8)"><span class="tag">KAMPANJ</span></div><b>Campus Café</b><span>-20% på kaffe &amp; bakverk</span></div>
+    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#9a9a9a,#c9c9c9)"><span class="tag">KAMPANJ</span></div><b>City Bokhandel</b><span>-15% på kurslitteratur</span></div>
+    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#e8c27a,#f5e3b8)"><span class="tag">KAMPANJ</span></div><b>Cinema Nova</b><span>2 för 1 på tisdagar</span></div>
+    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#8fc7a5,#d5eadb)"><span class="tag">KAMPANJ</span></div><b>FitZone Gym</b><span>-30% på studentmedlemskap</span></div>
+  </div>
+</section>
+
+<!-- Card -->
+<section class="page" id="cardpage">
+  <div class="bg" id="bg"></div>
+  <div class="card" id="cardEl">
+    <div class="inner">
+    <div class="face front">
+    <div class="demo">DEMO – inte ett giltigt leg</div>
+    <div class="info">
+      <div class="logo"><img src="public/nova-logo.svg" alt="NOVA" height="42"></div>
+      <div class="name" id="name">–</div>
+      <div id="pnr">–</div>
+      <div class="small" id="card">–</div>
+      <div><span id="term"></span><img class="partner" src="public/partner-wave.svg" alt="" width="26" height="26"></div>
+      <div>GILTIGT TILL: <span id="valid">–</span></div>
+      <div id="err"></div>
+    </div>
+    <div class="photo" id="photo"><div class="badges">
+      <span class="badge icons">
+        <img src="public/badge-hexagon.svg" alt="" width="30" height="30">
+        <img src="public/badge-star.svg" alt="" width="30" height="30">
+      </span>
+      <span class="badge"><small>INTE VERIFIERAD AV</small><b>NOVA</b></span>
+    </div></div>
+    </div>
+    <div class="face back">
+      <div class="demo">DEMO – inte ett giltigt leg</div>
+      <div class="stripe"></div>
+      <div class="backtext">
+        <span>Innehavaren av detta kort är medlem i:</span>
+        <div class="biglogo"><img src="public/nova-logo.svg" alt="NOVA"></div>
+        <span>Alla studentrabatter hittar du i <b>NOVA-appen</b>.<br>Detta är ett demokort utan verkligt värde.</span>
+      </div>
+    </div>
+    </div>
+  </div>
+  <div class="bar">
+    <button id="closeCard">Stäng</button>
+    <div style="display:flex;gap:14px">
+      <button id="qrOpen" aria-label="Visa QR-kod"><img src="public/qr-icon.svg" alt="" width="26" height="26"></button>
+      <button id="refresh" aria-label="Uppdatera"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<nav id="tabs">
+  <button class="active" aria-label="Hem">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+  </button>
+  <button aria-label="Evenemang">
+    <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M12 10l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z"/></svg>
+  </button>
+  <button id="cardBtn" aria-label="Kort">
+    <svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M6 6h12M8 3h8"/></svg>
+  </button>
+  <button aria-label="Biljetter" style="position:relative">
+    <svg viewBox="0 0 24 24"><path d="M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a1.5 1.5 0 0 0 0 3V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2.5a1.5 1.5 0 0 0 0-3zM14 7v10"/></svg>
+    <span class="count">3</span>
+  </button>
+  <button aria-label="Profil">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.2-2.3 3-3.2 5.5-3.2s4.3.9 5.5 3.2"/></svg>
+  </button>
+</nav>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h4>QR-kod för ditt kort</h4>
+    <div id="qr"></div>
+    <small id="qrText"></small>
+  </div>
+</div>
+
+<script src="qrcode.js"></script>
+<script>
+  // Obligatoriska: ?first=Jane&last=Doe&pnr=990101-1234&exp=2027-06-30&card=1234%205678%209012%203456
+  // Valfria: &photo=https://.../bild.jpg &qr=egen-text (standard: NOVA-DEMO)
+  const $ = id => document.getElementById(id);
+  const p = new URLSearchParams(location.search);
+  const set = (id, v) => { if (v) $(id).textContent = v; };
+  const get = k => (p.get(k) || '').trim();
+
+  const first = get('first'), last = get('last'), pnr = get('pnr'), exp = get('exp');
+  const digits = get('card').replace(/\s+/g, '');
+  const card = /^\d{16}$/.test(digits) ? digits.replace(/(\d{4})(?=\d)/g, '$1 ') : '';
+  const name = (first + ' ' + last).trim();
+  const expOk = /^\d{4}-\d{2}-\d{2}$/.test(exp) && !isNaN(new Date(exp));
+  const pnrOk = /^\d{6}-\d{4}$/.test(pnr);
+
+  const errors = [];
+  if (!first) errors.push('förnamn (first)');
+  if (!last) errors.push('efternamn (last)');
+  if (!pnrOk) errors.push('personnummer (pnr, ÅÅMMDD-XXXX)');
+  if (!expOk) errors.push('giltigt till (exp, ÅÅÅÅ-MM-DD)');
+  if (!card) errors.push('kortnummer (card, 16 siffror)');
+  if (errors.length) {
+    $('err').style.display = 'block';
+    $('err').textContent = 'Saknas eller felaktigt: ' + errors.join(', ');
+  }
+
+  set('name', name);
+  if (pnrOk) set('pnr', pnr);
+  set('card', card);
+  if (expOk) {
+    set('valid', exp);
+    const d = new Date(exp), m = d.getMonth(), y = d.getFullYear();
+    $('term').textContent = m <= 1 ? 'HT ' + (y - 1) : m <= 6 ? 'VT ' + y : 'HT ' + y;
+  }
+
+  // Floating logos in the card background
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  for (let n = 0; n < 12; n++) {
+    const el = document.createElement('i');
+    el.innerHTML = '<img src="public/nova-logo.svg" alt="">';
+    el.style.cssText = `left:${rnd(-5, 90)}%;top:${rnd(0, 95)}%;`;
+    el.style.cssText += `--x:${rnd(-30, 30)}px;--y:${rnd(-60, 60)}px;--d:${rnd(6, 14)}s;animation-delay:${-rnd(0, 10)}s`;
+    $('bg').append(el);
+  }
+
+  const photo = get('photo');
+  const img = new Image();
+  img.src = /^https?:\/\//i.test(photo) ? photo : 'card-photo.jpg';
+  img.alt = '';
+  $('photo').prepend(img);
+
+  // Navigation
+  function show(tab) {
+    const card = tab === 'cardpage';
+    $('offers').classList.toggle('away', card);
+    $('tabs').classList.toggle('away', card);
+    document.querySelector('meta[name=theme-color]').content = card ? '#111111' : '#7b2d8e';
+  }
+  $('cardBtn').addEventListener('click', () => show('cardpage'));
+  $('closeCard').addEventListener('click', () => {
+    const els = [$('offers'), $('tabs')];
+    els.forEach(e => e.style.transition = 'none');
+    show('offers');
+    void $('offers').offsetHeight;
+    els.forEach(e => e.style.transition = '');
+  });
+  $('cardEl').addEventListener('click', () => $('cardEl').classList.toggle('flipped'));
+  let spin = 0;
+  $('refresh').addEventListener('click', () => {
+    spin += 360;
+    const s = $('refresh').firstElementChild;
+    s.style.transition = 'transform .6s ease';
+    s.style.transform = `rotate(${spin}deg)`;
+  });
+  if (location.hash === '#card' || location.hash === '#back') show('cardpage');
+  if (location.hash === '#back') $('cardEl').classList.add('flipped');
+
+  // QR popup
+  $('qrOpen').addEventListener('click', () => {
+    const text = get('qr') || 'NOVA-DEMO';
+    const q = qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+    $('qrText').textContent = text;
+    $('modal').classList.add('open');
+  });
+  $('modal').addEventListener('click', () => $('modal').classList.remove('open'));
+</script>
+</body>
+</html>
