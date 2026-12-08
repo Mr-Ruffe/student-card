@@ -50,11 +50,12 @@
   .row a { color: #888; text-decoration: underline; }
   .scroller { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
   .scroller::-webkit-scrollbar { display: none; }
-  .tile { flex: none; width: 210px; }
-  .tile .img { height: 150px; border-radius: 12px; position: relative; }
-  .tile .tag { position: absolute; top: 10px; right: 10px; background: #b8475f; color: #fff; font-size: .7rem; padding: 4px 12px; border-radius: 99px; letter-spacing: .04em; }
-  .tile b { display: block; margin-top: 8px; }
-  .tile span { color: #777; font-size: .85rem; }
+  .tile { flex: none; width: 210px; height: 230px; border-radius: 14px; position: relative; overflow: hidden; color: #fff; background-size: cover; background-position: center; }
+  .tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.05) 30%, rgba(0,0,0,.75)); }
+  .tile .tag { position: absolute; z-index: 2; top: 10px; right: 10px; background: #b8475f; color: #fff; font-size: .7rem; padding: 4px 12px; border-radius: 99px; letter-spacing: .04em; }
+  .tile .logo { position: absolute; z-index: 2; left: 50%;   top: 66%; transform: translate(-50%, -50%); max-width: 62%; max-height: 40px; }
+    .tile .brand { position: absolute; z-index: 2; left: 0; right: 0; top: 66%; transform: translateY(-50%); text-align: center; font-weight: 700; font-size: 1.3rem; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .tile .txt { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; font-weight: 600; font-size: .9rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
   /* ---------- Card ---------- */
   #cardpage {
@@ -108,6 +109,13 @@
 
   /* ---------- Tab bar ---------- */
   nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9; display: flex; background: #fff; border-top: 1px solid #ddd; padding-bottom: calc(env(safe-area-inset-bottom)   * .4); transition: transform .5s ease; }
+  #splash { position: fixed; inset: 0; z-index: 200; background: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .4s ease; }
+  #splash img { width: 160px; max-width: 50vw; }
+  #splash.done { opacity: 0; pointer-events: none; }
+  #rotate { display: none; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #rotate { display: flex; position: fixed; inset: 0; z-index: 100; background: #111; color: #fff; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  }
   nav.hidden { display: none; }
   nav .count { position: absolute; top: 4px; left: 54%; background: #e53935; color: #fff; font-size: .7rem; font-weight: 600; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; }
   nav button { flex: 1; border: 0; background: none; padding: 12px 0; color: #999; cursor: pointer; }
@@ -124,6 +132,8 @@
 </style>
 </head>
 <body>
+<div id="splash"><img src="public/nova-logo.svg" alt=""></div>
+<div id="rotate"></div>
 
 <!-- Offers -->
 <section class="page active" id="offers">
@@ -139,13 +149,7 @@
     <div class="dots"><i></i><i></i></div>
   </div>
   <div class="search"><span>Vad letar du efter?</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
-  <div class="row"><h3>Just nu 🔥</h3><a>Visa alla</a></div>
-  <div class="scroller">
-    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#bcd3ea,#eef3f8)"><span class="tag">KAMPANJ</span></div><b>Campus Café</b><span>-20% på kaffe &amp; bakverk</span></div>
-    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#9a9a9a,#c9c9c9)"><span class="tag">KAMPANJ</span></div><b>City Bokhandel</b><span>-15% på kurslitteratur</span></div>
-    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#e8c27a,#f5e3b8)"><span class="tag">KAMPANJ</span></div><b>Cinema Nova</b><span>2 för 1 på tisdagar</span></div>
-    <div class="tile"><div class="img" style="background:linear-gradient(135deg,#8fc7a5,#d5eadb)"><span class="tag">KAMPANJ</span></div><b>FitZone Gym</b><span>-30% på studentmedlemskap</span></div>
-  </div>
+  <div id="sections"></div>
 </section>
 
 <!-- Card -->
@@ -222,6 +226,60 @@
   // Obligatoriska: ?first=Jane&last=Doe&pnr=990101-1234&exp=2027-06-30&card=1234%205678%209012%203456
   // Valfria: &photo=https://.../bild.jpg &qr=egen-text (standard: NOVA-DEMO)
   const $ = id => document.getElementById(id);
+
+  /* Erbjudanden: lägg bakgrundsbilder i public/offers/ och logotyper i public/brands/,
+     ange sedan filnamnet i `img` och `logo`. Saknas logo visas varumärkesnamnet som text. */
+  const SECTIONS = [
+    { title: 'Just nu 🔥', items: [
+      { brand: 'Bean&Co', text: '-20% på kaffe & bakverk', img: 'coffee.jpg', logo: 'bean-and-co.svg', color: '#6b8fb8' },
+      { brand: 'City Bokhandel', text: '-15% på kurslitteratur', img: 'book.jpg', logo: 'city-bokhandel.svg', color: '#7a7a7a' },
+      { brand: 'Cinema Nova', text: '2 för 1 på tisdagar', img: 'cinema.jpg', logo: 'cinema-nova.svg', color: '#c79a3e' },
+    ]},
+    { title: 'Populära rabatter 🛍️', items: [
+      { brand: 'PulseFit', text: '-30% på studentmedlemskap', img: 'gym.jpg', logo: 'pulsefit.svg', color: '#3d8f62' },
+      { brand: 'MobilPlus', text: 'Studentabonnemang för 9 kr/mån i 4 mån', img: 'phone.jpg', logo: 'mobilplus.svg', color: '#a8447a' },
+      { brand: 'Nordic Wear', text: '15% extra studentrabatt', img: 'wear.webp', logo: 'nordic-wear.svg', color: '#3b5a9a' },
+    ]},
+    { title: 'Nya studentrabatter 🆕', items: [
+      { brand: 'Wanderly', text: '25% på tågbiljetter', img: 'travel.jpg', logo: 'wanderly.svg', color: '#2f7f86' },
+      { brand: 'TechButiken', text: 'Upp till 10% på datorer', img: 'tech.jpg', logo: 'techbutiken.svg', color: '#555' },
+      { brand: 'Pizza Nova', text: 'Studentmeny för 79 kr', img: 'pizza.jpg', logo: 'pizza-nova.svg', color: '#b8475f' },
+    ]},
+  ];
+  (function renderSections() {
+    const root = $('sections');
+    SECTIONS.forEach(sec => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<h3></h3><a>Visa alla</a>';
+      row.firstChild.textContent = sec.title;
+      const sc = document.createElement('div');
+      sc.className = 'scroller';
+      sec.items.forEach(it => {
+        const t = document.createElement('div');
+        t.className = 'tile';
+        t.style.backgroundColor = it.color || '#888';
+        if (it.img) t.style.backgroundImage = 'url("public/offers/' + it.img + '")';
+        const tag = document.createElement('span');
+        tag.className = 'tag'; tag.textContent = 'KAMPANJ';
+        t.appendChild(tag);
+        if (it.logo) {
+          const l = document.createElement('img');
+          l.className = 'logo'; l.alt = it.brand; l.src = 'public/brands/' + it.logo;
+          t.appendChild(l);
+        } else {
+          const b = document.createElement('div');
+          b.className = 'brand'; b.textContent = it.brand;
+          t.appendChild(b);
+        }
+        const x = document.createElement('div');
+        x.className = 'txt'; x.textContent = it.text;
+        t.appendChild(x);
+        sc.appendChild(t);
+      });
+      root.append(row, sc);
+    });
+  })();
   const p = new URLSearchParams(location.search);
   const set = (id, v) => { if (v) $(id).textContent = v; };
   const get = k => (p.get(k) || '').trim();
@@ -265,7 +323,7 @@
 
   const photo = get('photo');
   const img = new Image();
-  img.src = /^https?:\/\//i.test(photo) ? photo : 'card-photo.jpg';
+  img.src = /^https?:\/\//i.test(photo) ? photo : 'public/card-photo.jpg';
   img.alt = '';
   $('photo').prepend(img);
 
@@ -312,6 +370,7 @@
     $('modal').classList.add('open');
   });
   $('modal').addEventListener('click', () => $('modal').classList.remove('open'));
+  window.addEventListener('load', () => setTimeout(() => $('splash').classList.add('done'), 500));
 </script>
 </body>
 </html>
